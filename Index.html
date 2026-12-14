@@ -1,0 +1,192 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071c27">
+<title>THAR CAST</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#071c27;color:white;font-family:Arial}
+header{background:#087e63;text-align:center;padding:18px}
+header h1{margin:0;font-size:29px}
+header p{margin:6px 0 0}
+main{max-width:650px;margin:auto;padding:14px}
+.card{background:#142c39;padding:16px;border-radius:13px;margin-bottom:14px}
+h2{font-size:19px;margin:0 0 14px}
+input{width:100%;padding:12px;border:0;border-radius:7px;margin:5px 0 10px;font-size:15px}
+button{border:0;border-radius:8px;padding:12px;background:#079b74;color:white;font-weight:bold;font-size:15px}
+button:active{opacity:.7}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.score{text-align:center;font-size:43px;font-weight:bold;margin:12px}
+.small{text-align:center;color:#b9d2df}
+video{width:100%;background:black;border-radius:10px}
+.row{display:flex;gap:8px;margin-top:10px}
+.row button{flex:1}
+.red{background:#c0392b}
+.blue{background:#31536a}
+.ticker{background:#f3c442;color:#111;padding:12px;border-radius:7px;text-align:center;font-weight:bold;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header>
+<h1>THAR CAST</h1>
+<p>LIVE CRICKET BROADCAST</p>
+</header>
+
+<main>
+<section class="card">
+<h2>📹 LIVE CAMERA</h2>
+<video id="camera" autoplay muted playsinline></video>
+<div class="grid">
+<button onclick="startCamera()">Start Camera</button>
+<button class="red" onclick="stopCamera()">Stop Camera</button>
+<button class="blue" onclick="switchCamera()">Switch Camera</button>
+<button class="blue" onclick="fullScreen()">Full Screen</button>
+</div>
+<p class="small" id="cameraStatus">Camera बंद है</p>
+</section>
+
+<section class="card">
+<h2>🏏 LIVE SCOREBOARD</h2>
+<label>Team A</label>
+<input id="teamA" value="THAR NAGARI">
+<label>Team B</label>
+<input id="teamB" value="OPPONENT">
+
+<div class="small" id="battingTeam">THAR NAGARI</div>
+<div class="score" id="score">0/0</div>
+<p class="small">
+Overs: <span id="overs">0.0</span>
+&nbsp; | &nbsp; Run Rate: <span id="rr">0.00</span>
+</p>
+
+<div class="grid">
+<button onclick="addRun(0)">DOT BALL</button>
+<button onclick="addRun(1)">+1 RUN</button>
+<button onclick="addRun(2)">+2 RUNS</button>
+<button onclick="addRun(3)">+3 RUNS</button>
+<button onclick="addRun(4)">FOUR</button>
+<button onclick="addRun(6)">SIX</button>
+<button class="red" onclick="wicket()">WICKET</button>
+<button class="blue" onclick="undo()">UNDO</button>
+</div>
+<div class="row">
+<button onclick="changeInnings()">NEXT INNINGS</button>
+<button class="red" onclick="resetScore()">RESET</button>
+</div>
+</section>
+
+<section class="card">
+<h2>📢 LIVE TICKER</h2>
+<input id="tickerInput" placeholder="अपना संदेश लिखें">
+<button style="width:100%" onclick="updateTicker()">UPDATE TICKER</button>
+<p class="ticker" id="ticker">WELCOME TO THAR CAST LIVE</p>
+</section>
+
+<section class="card">
+<h2>🏆 MATCH DETAILS</h2>
+<input id="matchName" placeholder="Tournament Name">
+<input id="venue" placeholder="Ground / Location">
+<button style="width:100%" onclick="saveMatch()">SAVE MATCH</button>
+<p class="small" id="matchInfo"></p>
+</section>
+
+<section class="card">
+<h2>📺 YOUTUBE LIVE</h2>
+<p class="small">यहाँ YouTube स्ट्रीमिंग के लिए जानकारी रख सकते हैं। यह बटन वास्तविक लाइव प्रसारण शुरू नहीं करता।</p>
+<input id="youtubeUrl" placeholder="YouTube Live URL">
+<button style="width:100%" onclick="openYoutube()">OPEN YOUTUBE</button>
+</section>
+</main>
+
+<footer class="small">THAR CAST © 2026</footer>
+
+<script>
+let runs=0,wickets=0,balls=0;
+let history=[];
+let stream=null;
+let facing="environment";
+let innings=1;
+
+function saveHistory(){
+ history.push({runs,wickets,balls});
+ if(history.length>100)history.shift();
+}
+function update(){
+ document.getElementById("score").textContent=runs+"/"+wickets;
+ document.getElementById("overs").textContent=
+ Math.floor(balls/6)+"."+(balls%6);
+ document.getElementById("rr").textContent=
+ balls?((runs*6)/balls).toFixed(2):"0.00";
+ document.getElementById("battingTeam").textContent=
+ innings===1?document.getElementById("teamA").value:
+ document.getElementById("teamB").value;
+}
+function addRun(n){
+ if(wickets>=10)return alert("All out!");
+ saveHistory();runs+=n;balls++;update();
+}
+function wicket(){
+ if(wickets>=10)return;
+ saveHistory();wickets++;balls++;update();
+}
+function undo(){
+ if(!history.length)return alert("Undo नहीं है");
+ let old=history.pop();
+ runs=old.runs;wickets=old.wickets;balls=old.balls;update();
+}
+function resetScore(){
+ if(!confirm("स्कोर Reset करें?"))return;
+ runs=0;wickets=0;balls=0;history=[];update();
+}
+function changeInnings(){
+ innings=innings===1?2:1;
+ runs=0;wickets=0;balls=0;history=[];update();
+}
+async function startCamera(){
+ try{
+ stopCamera();
+ stream=await navigator.mediaDevices.getUserMedia({
+ video:{facingMode:facing},audio:true
+ });
+ document.getElementById("camera").srcObject=stream;
+ document.getElementById("cameraStatus").textContent="Camera चालू है";
+ }catch(e){
+ alert("Camera permission दें और HTTPS वेबसाइट खोलें।");
+ }
+}
+function stopCamera(){
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ stream=null;
+ document.getElementById("camera").srcObject=null;
+ document.getElementById("cameraStatus").textContent="Camera बंद है";
+}
+async function switchCamera(){
+ facing=facing==="environment"?"user":"environment";
+ await startCamera();
+}
+function fullScreen(){
+ let v=document.getElementById("camera");
+ if(v.requestFullscreen)v.requestFullscreen();
+}
+function updateTicker(){
+ let t=document.getElementById("tickerInput").value.trim();
+ if(t)document.getElementById("ticker").textContent=t;
+}
+function saveMatch(){
+ let n=document.getElementById("matchName").value;
+ let v=document.getElementById("venue").value;
+ document.getElementById("matchInfo").textContent=n+" | "+v;
+}
+function openYoutube(){
+ let u=document.getElementById("youtubeUrl").value.trim();
+ if(!u)return alert("YouTube Live URL डालें");
+ if(!/^https:\/\//i.test(u))return alert("सही HTTPS URL डालें");
+ window.open(u,"_blank","noopener");
+}
+update();
+</script>
+</body>
+</html>
